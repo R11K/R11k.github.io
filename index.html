@@ -56,6 +56,14 @@
   .car-dots button{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--ink);background:transparent;cursor:pointer;padding:0;}
   .car-dots button[aria-current="true"]{background:var(--field);border-color:var(--field);}
   .car-count{font-family:var(--mono);font-size:11px;color:var(--steel);text-align:right;padding:6px 12px 0;letter-spacing:0.1em;}
+  .gallery-strip{display:flex;gap:14px;overflow-x:auto;overflow-y:hidden;padding:4px 2px 16px;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;}
+  .gallery-strip .g-item{flex:0 0 auto;height:260px;border:1.5px solid var(--ink);background:#EFEEE8;scroll-snap-align:start;}
+  .gallery-strip .g-item img{height:100%;width:auto;display:block;object-fit:cover;}
+  .gallery-strip .g-loading{font-family:var(--mono);font-size:12px;color:var(--steel);letter-spacing:0.08em;padding:20px 2px;}
+  .gallery-strip::-webkit-scrollbar{height:8px;}
+  .gallery-strip::-webkit-scrollbar-track{background:#EFEEE8;border:1px solid var(--line);}
+  .gallery-strip::-webkit-scrollbar-thumb{background:var(--steel);}
+  @media (max-width:560px){.gallery-strip .g-item{height:200px;}}
   .gen-block{margin-bottom:42px;}
   .gen-head{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:8px;border-bottom:1.5px solid var(--ink);}
   .gen-head .gen-num{font-family:var(--display);font-weight:800;font-size:1.15rem;text-transform:uppercase;letter-spacing:0.02em;}
@@ -197,11 +205,9 @@
   <section id="gallery">
     <span class="anno">Sheet 02 &mdash; Gallery</span>
     <h2>Gallery</h2>
-    <div class="carousel" data-carousel data-prefix="gallery" data-max="120">
-      <div class="track"><div class="slide"><span class="loading">Loading images&hellip;</span></div></div>
-      <button class="car-btn prev" aria-label="Previous image">&larr;</button>
-      <button class="car-btn next" aria-label="Next image">&rarr;</button>
-      <div class="car-dots" role="tablist"></div>
+    <p style="font-family:var(--mono);font-size:12px;color:var(--steel);letter-spacing:0.04em;margin-bottom:14px;">Scroll sideways to see more &rarr;</p>
+    <div class="gallery-strip" data-strip data-prefix="gallery" data-max="120">
+      <span class="g-loading">Loading images&hellip;</span>
     </div>
     <p class="car-count" data-count-for="gallery"></p>
   </section>
@@ -361,6 +367,33 @@
         if(url){urls.push(url);addSlide(url);probe(n+1);}
         else{finalize();}
       });
+    }
+    probe(1);
+  });
+
+  // Gallery strip: all images in one horizontal, scrollable row
+  document.querySelectorAll('[data-strip]').forEach(function(strip){
+    var prefix=strip.getAttribute('data-prefix');
+    var cap=parseInt(strip.getAttribute('data-max'),10)||120;
+    var countEl=document.querySelector('[data-count-for="'+prefix+'"]');
+    var n=0, started=false;
+    function add(url,idx){
+      if(!started){strip.innerHTML='';started=true;}
+      var item=document.createElement('div');item.className='g-item';
+      var im=document.createElement('img');im.src=url;im.alt=prefix.replace(/-/g,' ')+' photo '+idx;im.loading='lazy';
+      item.appendChild(im);strip.appendChild(item);
+      if(countEl)countEl.textContent=idx+(idx===1?' image':' images');
+    }
+    function probe(k){
+      if(k>cap){done();return;}
+      findImage(prefix+'-'+k, function(url){
+        if(url){n=k;add(url,k);probe(k+1);}
+        else{done();}
+      });
+    }
+    function done(){
+      if(n===0){strip.style.display='none';if(countEl)countEl.style.display='none';
+        var intro=strip.previousElementSibling; if(intro&&intro.tagName==='P')intro.style.display='none';}
     }
     probe(1);
   });
